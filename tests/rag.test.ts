@@ -78,7 +78,7 @@ describe("recherche hybride", () => {
   it("trouver les chunks pertinents", async () => {
     const result = await (await makeRetriever()).retrieve("délai des retours");
     expect(result.found).toBe(true);
-    expect(citation(result.chunks[0].chunk)).toBe("test.md § Retours");
+    expect(citation(result.chunks[0].chunk)).toBe("test.md | Retours");
   });
 
   it("vérifier le seuil de pertinence", async () => {

@@ -8,7 +8,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "ingest": "tsx scripts/ingest.ts",
-    "calibrate": "tsx scripts/calibrate-seuil.ts"
+    "calibrate": "tsx scripts/calibrate-seuil.ts",
+    "agent": "tsx app/agent/cli.ts"
   },
   "repository": {
     "type": "git",
