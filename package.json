@@ -1,0 +1,39 @@
+{
+  "name": "test_technique",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Elvis-Sy/RAG_test.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Elvis-Sy/RAG_test/issues"
+  },
+  "homepage": "https://github.com/Elvis-Sy/RAG_test#readme",
+  "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
+    "@lancedb/lancedb": "^0.42.1",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "apache-arrow": "^21.2.0",
+    "chalk": "^6.0.1",
+    "cli-table3": "^0.6.5",
+    "dotenv": "^18.0.10",
+    "openai": "^7.71.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
