@@ -6,7 +6,9 @@
   "main": "index.js",
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "ingest": "tsx scripts/ingest.ts",
+    "calibrate": "tsx scripts/calibrate-seuil.ts"
   },
   "repository": {
     "type": "git",
