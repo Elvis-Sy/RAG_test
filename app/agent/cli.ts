@@ -42,7 +42,11 @@ async function ask(llm: LLMClient, retriever: Retriever, question: string): Prom
 }
 
 async function main(): Promise<number> {
-  const { values } = parseArgs({ options: { question: { type: "string", short: "q" } } });
+  const { values, positionals } = parseArgs({ 
+    options: { question: { type: "string", short: "q" } },
+    allowPositionals: true, 
+  });
+  const question = values.question ?? (positionals.length ? positionals.join(" ") : undefined);
 
   let llm: LLMClient;
   let retriever: Retriever;
@@ -56,8 +60,8 @@ async function main(): Promise<number> {
   }
 
   try {
-    if (values.question) {
-      await ask(llm, retriever, values.question);
+    if (question) {
+      await ask(llm, retriever, question);
     } else {
       console.log(chalk.bold("AgriCopilot : posez votre question ('exit' pour quitter)."));
       const rl = createInterface({ input: process.stdin, output: process.stdout });
