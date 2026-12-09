@@ -10,7 +10,7 @@ export type RetrievedChunk = { chunk: Chunk; rrfScore: number; denseScore: numbe
 
 export type RetrievalResult = { query: string; found: boolean; bestScore: number; chunks: RetrievedChunk[] };
 
-export const citation = (chunk: Chunk) => `${chunk.source} § ${chunk.section}`;
+export const citation = (chunk: Chunk) => `${chunk.source} | ${chunk.section}`;
 
 export interface Retrieval {
   retrieve(query: string): Promise<RetrievalResult>;
