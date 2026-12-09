@@ -18,4 +18,4 @@ Les vaccins sont conservés au réfrigérateur entre 2 et 8 °C, avec un relevé
 
 ## Fournisseurs et prix de référence
 
-L'aliment complet poulet est acheté localement à 2 200 Ar le kg. Le prémix vitaminé pour porcs est importé et facturé en euros, au prix de 4,20 € le kg, en sacs de 25 kg. Le poussin d'un jour est acheté 2 500 Ar l'unité.
+L'aliment complet poulet est acheté localement à 2 200 Ar le kg. Le prémix vitaminé pour volailles est importé et facturé en euros, au prix de 4,20 € le kg, en sacs de 25 kg. Le poussin d'un jour est acheté 2 500 Ar l'unité.
