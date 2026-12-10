@@ -6,6 +6,8 @@ import { formatRagContext } from "./ragNode.js";
 export const NOT_FOUND =
   "Je ne trouve pas cette information dans les documents de l'exploitation. " +
   "Je préfère ne pas répondre plutôt que de donner une information non vérifiée.";
+export const RAG_UNAVAILABLE =
+  "La recherche dans les documents est momentanément indisponible. Je ne peux donc pas répondre à cette question.";
 export const LLM_UNAVAILABLE =
   "Le modèle de langage est momentanément indisponible (quota ou panne du fournisseur). " +
   "Merci de réessayer dans quelques instants.";
@@ -33,6 +35,11 @@ export async function answerNode(state: AgentState, llm: LLM): Promise<void> {
     state.answer = state.clarification;
     return;
   }
+
+  if (needsRag(state.route) && !state.retrieval && state.toolCalls.length === 0) {
+    state.answer = RAG_UNAVAILABLE;
+    return;
+  }
   
   if (state.route === "RAG" && !ragFound(state)) {
     state.answer = NOT_FOUND;
@@ -41,7 +48,7 @@ export async function answerNode(state: AgentState, llm: LLM): Promise<void> {
   if (!ragFound(state) && state.toolCalls.length === 0) {
     state.answer = needsRag(state.route)
       ? NOT_FOUND
-      : `Je n'ai pas pu obtenir les données nécessaires pour répondre${state.warnings.length ? ` (${state.warnings.join("; ")})` : ""}.`;
+      : "Je n'ai pas pu obtenir les données nécessaires pour répondre. Le détail est indiqué dans la trace.";
     return;
   }
 
