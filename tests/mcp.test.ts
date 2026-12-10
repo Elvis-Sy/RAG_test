@@ -110,6 +110,9 @@ describe("Protocole MCP réel", () => {
       expect(ok.ok).toBe(true);
       expect(ok.content).toContain("1620");
 
+      expect((await client.callTool("list_lots", { atelier: null, statut: null })).ok).toBe(true);
+      expect((await client.callTool("get_stock_coverage", { article: null })).ok).toBe(true);
+
       const refused = await client.callTool("query_database", { sql: "DROP TABLE lots" });
       expect(refused.ok).toBe(false);
       expect(refused.content).toContain("SELECT");
