@@ -11,6 +11,7 @@
     "calibrate": "tsx scripts/calibrate-seuil.ts",
     "agent": "tsx app/agent/cli.ts",
     "seed": "tsx --disable-warning=ExperimentalWarning scripts/seed.ts",
+    "check:web": "tsx scripts/check-web.ts",
     "mcp:server": "tsx app/mcp-server/server.ts",
     "mcp:inspect": "npx @modelcontextprotocol/inspector npx tsx app/mcp-server/server.ts"
   },

@@ -7,8 +7,9 @@ import { calculate, computeStats } from "./tools/calculator.js";
 import { describeTable, listTables, queryDatabase } from "./tools/database.js";
 import { ATELIERS, STATUTS, getLotStatus, getStockCoverage, listLots } from "./tools/lots.js";
 import { computePerformance } from "./tools/performance.js";
+import { getExchangeRate, getForecast } from "./tools/web.js";
 
-type Domain = "CALCUL" | "BDD";
+type Domain = "WEB" | "CALCUL" | "BDD";
 
 function handler<A>(fn: (args: A) => unknown | Promise<unknown>) {
   return async (args: A) => {
@@ -29,9 +30,46 @@ export function createServer(): McpServer {
     {
       instructions:
         "Outils de l'exploitation. Domaines : " +
-        "calcul (arithmétique, statistiques, performances d'un lot) et base de données de l'exploitation " +
+        "web (données en temps réel), calcul (arithmétique, statistiques, performances d'un lot) et base de données de l'exploitation " +
         "(lots, événements, stocks, dépenses, ventes).",
     },
+  );
+
+  // ---------- WEB ----------
+  server.registerTool(
+    "get_exchange_rate",
+    {
+      description: describe(
+        "WEB",
+        "Donne le taux de change du jour et convertit un montant. Gère l'ariary (MGA).\n" +
+          'Exemple : base="EUR", target="MGA", amount=30 convertit 30 € en ariary.',
+      ),
+      inputSchema: {
+        base: z.string().describe("Devise source, code ISO 4217 (EUR, USD, MGA...)"),
+        target: z.string().describe("Devise cible, code ISO 4217"),
+        amount: z.number().nullish().describe("Montant à convertir (1 par défaut)"),
+      },
+    },
+    handler(({ base, target, amount }: { base: string; target: string; amount?: number | null }) =>
+      getExchangeRate(base, target, amount ?? 1),
+    ),
+  );
+
+  server.registerTool(
+    "get_forecast",
+    {
+      description: describe(
+        "WEB",
+        "Donne les prévisions météo jour par jour d'un site de l'exploitation : pluie (mm), probabilité de pluie, températures min/max. Le premier jour renvoyé est aujourd'hui.\n" +
+          "Sites disponibles : Antsirabe (bâtiments B1 à B3), Ambatolampy (B4, pondeuses), Antananarivo (dépôt). " +
+          'Exemple : city="Antsirabe", days=3.',
+      ),
+      inputSchema: {
+        city: z.string().describe("Site : Antsirabe, Ambatolampy ou Antananarivo"),
+        days: z.number().int().nullish().describe("Nombre de jours de prévision, de 1 à 16 (3 par défaut)"),
+      },
+    },
+    handler(({ city, days }: { city: string; days?: number | null }) => getForecast(city, days ?? 3)),
   );
 
   // ---------- CALCUL ----------

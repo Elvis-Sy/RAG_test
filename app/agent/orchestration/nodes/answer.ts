@@ -12,7 +12,7 @@ export const LLM_UNAVAILABLE =
   export const OUT_OF_SCOPE =
   "Je suis Vokatrao-copilot, l'assistant de l'application : je réponds sur les fiches techniques, les protocoles " +
   "sanitaires et les procédures de l'exploitation, sur les données des lots (alimentation, mortalité, stocks, " +
-  "dépenses, ventes), et je peux faire des calculs. Votre question sort de ce périmètre.";
+    "dépenses, ventes), et je peux consulter la météo, les taux de change ou faire des calculs. Votre question sort de ce périmètre.";
 
 function formatToolContext(state: AgentState): string {
   if (!state.toolCalls.length) return "";

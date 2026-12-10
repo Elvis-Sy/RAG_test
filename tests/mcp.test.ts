@@ -99,11 +99,12 @@ describe("Protocole MCP réel", () => {
     try {
       expect(new Set(client.tools.map((t) => t.name))).toEqual(
         new Set([
+          "get_exchange_rate", "get_forecast",
           "calculate", "compute_stats", "compute_performance",
           "list_lots", "get_lot_status", "get_stock_coverage", "list_tables", "describe_table", "query_database",
         ]),
       );
-      expect(new Set(client.domains.values())).toEqual(new Set(["CALCUL", "BDD"]));
+      expect(new Set(client.domains.values())).toEqual(new Set(["WEB", "CALCUL", "BDD"]));
       expect(client.openaiTools().every((t) => t.type === "function")).toBe(true);
 
       const ok = await client.callTool("calculate", { expression: "1500 * 1.08" });
