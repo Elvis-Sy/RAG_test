@@ -2,14 +2,30 @@ import OpenAI, { APIConnectionError, APIError, RateLimitError } from "openai";
 
 import { settings } from "../config.js";
 
-export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
+export type ToolCall = {
+  id: string;
+  type: "function";
+  function: { name: string; arguments: string };
+  [extra: string]: unknown; // e.g. Gemini 3's thought signature (extra_content), to send back
+};
 
-export type LLMMessage = { role: "assistant"; content: string | null; [extra: string]: unknown };
+export type ChatMessage =
+  | { role: "system" | "user"; content: string }
+  | LLMMessage
+  | { role: "tool"; tool_call_id: string; content: string };
 
-export type ChatOptions = { temperature?: number };
+export type LLMMessage = { role: "assistant"; content: string | null; [extra: string]: unknown; tool_calls?: ToolCall[] };
+
+export type ToolDefinition = {
+  type: "function";
+  function: { name: string; description: string; parameters: Record<string, unknown> };
+};
+
+export type ChatOptions = { temperature?: number, tools?: ToolDefinition[], jsonMode?: boolean };
 
 export interface LLM {
   chat(messages: ChatMessage[], options?: ChatOptions): Promise<LLMMessage>;
+  chatJson(messages: ChatMessage[]): Promise<Record<string, unknown>>;
 }
 
 export class LLMError extends Error {}
@@ -36,6 +52,11 @@ export class LLMClient implements LLM {
       messages,
       temperature: options.temperature ?? 0,
     };
+    if (options.tools?.length) {
+      request.tools = options.tools;
+      request.tool_choice = "auto";
+    }
+    if (options.jsonMode) request.response_format = { type: "json_object" };
 
     let lastError: unknown;
     for (let attempt = 1; attempt <= this.maxRetries; attempt++) {
@@ -63,6 +84,11 @@ export class LLMClient implements LLM {
     }
     throw new LLMError(`LLM indisponible après ${this.maxRetries} tentatives : ${errorDetail(lastError)}`);
   }
+
+  async chatJson(messages: ChatMessage[]): Promise<Record<string, unknown>> {
+    const message = await this.chat(messages, { jsonMode: true });
+    return parseJson(message.content ?? "");
+  }
 }
 
 
@@ -89,4 +115,19 @@ const REASONING = /<(thought|think|thinking)>[\s\S]*?<\/\1>\s*/gi;
 
 export function stripReasoning(text: string): string {
   return text.replace(REASONING, "").trim();
+}
+
+export function parseJson(text: string): Record<string, unknown> {
+  const cleaned = stripReasoning(text);
+  for (let start = cleaned.indexOf("{"); start !== -1; start = cleaned.indexOf("{", start + 1)) {
+    for (let end = cleaned.lastIndexOf("}"); end > start; end = cleaned.lastIndexOf("}", end - 1)) {
+      try {
+        const value = JSON.parse(cleaned.slice(start, end + 1));
+        if (value && typeof value === "object" && !Array.isArray(value)) return value;
+      } catch {
+        
+      }
+    }
+  }
+  throw new Error(`Aucun JSON dans la réponse : ${cleaned.slice(0, 200)}`);
 }
