@@ -5,14 +5,13 @@ const IN_CORPUS = [
   "À quel âge fait-on le rappel Newcastle ?",
   "Combien de jours de stock d'aliment faut-il garder au minimum ?",
   "Quelle est la durée du vide sanitaire ?",
-  "Quel est le poids de vente cible d'un porc ?",
   "Quel taux de ponte est attendu au pic ?",
   "Peut-on vacciner quand il fait très chaud ?",
   "Quand est-il interdit d'épandre le fumier ?",
-  "Comment clôturer un lot dans l'ERP ?",
+  "Comment clôturer un lot dans l'application ?",
+  "Quel est le prix du prémix vitaminé ?",
   "Qui est le responsable technique élevage ?",
   "Quelle mortalité journalière doit déclencher l'appel du vétérinaire ?",
-  "Quel est le prix du prémix pour porcs ?",
 ];
 const OUT_OF_CORPUS = [
   "Quel est le salaire du chef d'élevage ?",
