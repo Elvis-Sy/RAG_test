@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { MCPClient } from "../app/agent/mcp/client.js";
 import { calculate, computeStats } from "../app/mcp-server/tools/calculator.js";
 import { describeTable, listTables, queryDatabase, validateSelect } from "../app/mcp-server/tools/database.js";
 import { getLotStatus, getStockCoverage, listLots } from "../app/mcp-server/tools/lots.js";
@@ -84,5 +85,52 @@ describe("Domaine de BDD", () => {
     const [finition] = getStockCoverage("finition").stocks;
     expect(finition).toMatchObject({ article: "Aliment finition poulet", couverture_jours: 5 });
     expect(() => getStockCoverage("caviar")).toThrow("Aucun article");
+  });
+});
+
+describe("Protocole MCP réel", () => {
+  beforeAll(() => {
+    seedTempDb();
+  });
+
+  it("découvrir les 9 outils", async () => {
+    const client = new MCPClient({ timeoutMs: 30_000 });
+    await client.connect();
+    try {
+      expect(new Set(client.tools.map((t) => t.name))).toEqual(
+        new Set([
+          "calculate", "compute_stats", "compute_performance",
+          "list_lots", "get_lot_status", "get_stock_coverage", "list_tables", "describe_table", "query_database",
+        ]),
+      );
+      expect(new Set(client.domains.values())).toEqual(new Set(["CALCUL", "BDD"]));
+      expect(client.openaiTools().every((t) => t.type === "function")).toBe(true);
+
+      const ok = await client.callTool("calculate", { expression: "1500 * 1.08" });
+      expect(ok.ok).toBe(true);
+      expect(ok.content).toContain("1620");
+
+      const refused = await client.callTool("query_database", { sql: "DROP TABLE lots" });
+      expect(refused.ok).toBe(false);
+      expect(refused.content).toContain("SELECT");
+
+      expect((await client.callTool("send_email", {})).ok).toBe(false);
+    } finally {
+      await client.close();
+    }
+  });
+
+  it("dépasser le délai d'exécution sans crasher l'agent", async () => {
+    const client = new MCPClient({ timeoutMs: 30_000 });
+    await client.connect();
+    try {
+      client.timeoutMs = 300; // a deliberately slow query (counts to 50 million) cannot finish in 300 ms
+      const slow = "WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c WHERE x < 50000000) SELECT COUNT(*) FROM c";
+      const result = await client.callTool("query_database", { sql: slow });
+      expect(result.ok).toBe(false);
+      expect(result.content).toContain("Délai dépassé");
+    } finally {
+      await client.close();
+    }
   });
 });
