@@ -7,56 +7,59 @@ import { parseArgs } from "node:util";
 
 import chalk from "chalk";
 
+import { settings } from "./config.js";
 import { LLMClient, LLMError } from "./llm/client.js";
 import { MCPClient } from "./mcp/client.js";
-import { answerNode } from "./orchestration/nodes/answer.js";
-import { mcpNode } from "./orchestration/nodes/mcpNode.js";
-import { ragNode } from "./orchestration/nodes/ragNode.js";
-import { newState, sourcesUsed } from "./orchestration/state.js";
-import { Retriever, citation } from "./rag/retriever.js";
+import { AgentGraph } from "./orchestration/graph.js";
+import { Retriever } from "./rag/retriever.js";
+import { render, writeJsonl } from "./tracing.js";
 
-async function ask(llm: LLMClient, retriever: Retriever, mcp: MCPClient, question: string): Promise<void> {
-  const state = newState(question, "HYBRID");
-  await ragNode(state, retriever);
-  await mcpNode(state, llm, mcp);
-  await answerNode(state, llm);
+async function ask(agent: AgentGraph, question: string, showTrace: boolean): Promise<void> {
+  console.log(chalk.dim("Réflexion en cours..."));
+  const state = await agent.run(question);
 
   console.log(`\n${chalk.green.bold("Réponse")}\n${state.answer}\n`);
-  console.log(chalk.dim(`Sources utilisées : ${sourcesUsed(state).join(" + ") || "aucune"}`));
-  for (const item of state.retrieval?.chunks ?? []) {
-    console.log(chalk.dim(`   - ${citation(item.chunk)}  (cos ${item.denseScore.toFixed(3)})`));
-  }
-  for (const call of state.toolCalls) {
-    console.log(chalk.dim(`   - [${call.domain}] ${call.name} ${JSON.stringify(call.arguments)} -> ${call.ok ? "ok" : "erreur"} (${call.durationMs} ms)`));
-  }
-  for (const warning of state.warnings) console.log(chalk.yellow(`⚠ ${warning}`));
+  if (showTrace) render(state);
+  writeJsonl(state, settings.traceFile);
 }
 
 async function main(): Promise<number> {
   const { values, positionals } = parseArgs({ 
-    options: { question: { type: "string", short: "q" } },
+    options: { 
+      question: { type: "string", short: "q" },
+      "no-trace": { type: "boolean", default: false },
+    },
     allowPositionals: true, 
   });
   const question = values.question ?? (positionals.length ? positionals.join(" ") : undefined);
+  const showTrace = !values["no-trace"];
 
   let llm: LLMClient;
   let retriever: Retriever;
-  const mcp = new MCPClient();
   try {
     llm = new LLMClient();
     console.log(chalk.dim("Chargement de l'index et du modèle d'embeddings..."));
     retriever = await Retriever.fromDisk();
-    await mcp.connect();
-    console.log(`${chalk.green("Serveur MCP connecté")} : ${mcp.tools.length} outils`);
   } catch (error) {
     console.error(chalk.red((error as Error).message));
-    await mcp.close();
     return 1;
   }
 
+  let mcp: MCPClient | null = new MCPClient();
+  try {
+    await mcp.connect();
+    console.log(`${chalk.green("Serveur MCP connecté")} : ${mcp.tools.length} outils`);
+  } catch (error) {
+    console.log(chalk.yellow(`Serveur MCP indisponible (${(error as Error).message}) : mode dégradé, RAG seul.`));
+    await mcp.close();
+    mcp = null;
+  }
+
+  const agent = new AgentGraph(llm, retriever, mcp);
+
   try {
     if (question) {
-      await ask(llm, retriever, mcp, question);
+      await ask(agent, question, showTrace);
     } else {
       console.log(chalk.bold("Vokatrao-copilot : posez votre question ('exit' pour quitter)."));
       const rl = createInterface({ input: process.stdin, output: process.stdout });
@@ -64,7 +67,7 @@ async function main(): Promise<number> {
         while (true) {
           const question = (await rl.question(chalk.blue.bold("\nVous > "))).trim();
           if (["exit", "quit", "q"].includes(question.toLowerCase())) break;
-          if (question) await ask(llm, retriever, mcp, question);
+          if (question) await ask(agent, question, showTrace);
         }
       } catch (error) {
         if (!(error instanceof Error && error.name === "AbortError")) throw error; // Ctrl+C / Ctrl+D
@@ -76,7 +79,7 @@ async function main(): Promise<number> {
     if (error instanceof LLMError) console.error(chalk.red(error.message));
     else throw error;
   } finally {
-    await mcp.close();
+    await mcp?.close();
   }
   return 0;
 }

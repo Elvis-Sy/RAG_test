@@ -28,4 +28,7 @@ export const settings = {
   //MCP
   mcpToolTimeoutMs: Number(env("MCP_TOOL_TIMEOUT", "10")) * 1000,
   maxToolIterations: Number(env("MAX_TOOL_ITERATIONS", "5")),
+
+  //Logs
+  traceFile: join(PROJECT_ROOT, "logs", "trace.jsonl"),
 } as const;

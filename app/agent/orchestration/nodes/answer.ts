@@ -9,6 +9,11 @@ export const NOT_FOUND =
 export const LLM_UNAVAILABLE =
   "Le modèle de langage est momentanément indisponible (quota ou panne du fournisseur). " +
   "Merci de réessayer dans quelques instants.";
+  export const OUT_OF_SCOPE =
+  "Je suis Vokatrao-copilot, l'assistant de l'application : je réponds sur les fiches techniques, les protocoles " +
+  "sanitaires et les procédures de l'exploitation, sur les données des lots (alimentation, mortalité, stocks, " +
+  "dépenses, ventes), et je peux faire des calculs. Votre question sort de ce périmètre.";
+
 function formatToolContext(state: AgentState): string {
   if (!state.toolCalls.length) return "";
   const blocks = state.toolCalls.map(
@@ -20,6 +25,15 @@ function formatToolContext(state: AgentState): string {
 }
 
 export async function answerNode(state: AgentState, llm: LLM): Promise<void> {
+  if (state.route === "NONE") {
+    state.answer = OUT_OF_SCOPE;
+    return;
+  }
+  if (state.route === "CLARIFY") {
+    state.answer = state.clarification;
+    return;
+  }
+  
   if (state.route === "RAG" && !ragFound(state)) {
     state.answer = NOT_FOUND;
     return;
