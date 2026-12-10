@@ -78,12 +78,12 @@ export function createServer(): McpServer {
         effectif_initial: z.number().int().describe("Nombre d'animaux à la mise en place"),
         morts: z.number().int().describe("Mortalité cumulée"),
         poids_moyen_kg: z.number().describe("Poids moyen à la dernière pesée (kg)"),
-        age_jours: z.number().int().optional().describe("Âge à la dernière pesée (jours), pour le GMQ"),
+        age_jours: z.number().int().nullish().describe("Âge à la dernière pesée (jours), pour le GMQ"),
       },
     },
     handler(
-      (args: { aliment_kg: number; effectif_initial: number; morts: number; poids_moyen_kg: number; age_jours?: number }) =>
-        computePerformance(args),
+      (args: { aliment_kg: number; effectif_initial: number; morts: number; poids_moyen_kg: number; age_jours?: number | null }) =>
+  computePerformance({ ...args, age_jours: args.age_jours ?? undefined }),
     ),
   );
 
@@ -97,11 +97,13 @@ export function createServer(): McpServer {
           'Filtres facultatifs. Exemple : atelier="pondeuse", statut="en_cours".',
       ),
       inputSchema: {
-        atelier: z.enum(ATELIERS).optional().describe("Atelier : poulet_chair ou pondeuse"),
-        statut: z.enum(STATUTS).optional().describe("Statut : en_cours ou cloture"),
+        atelier: z.enum(ATELIERS).nullish().describe("Atelier : poulet_chair ou pondeuse"),
+        statut: z.enum(STATUTS).nullish().describe("Statut : en_cours ou cloture"),
       },
     },
-    handler((filters: { atelier?: string; statut?: string }) => listLots(filters)),
+    handler(({ atelier, statut }: { atelier?: string | null; statut?: string | null }) =>
+      listLots({ atelier: atelier ?? undefined, statut: statut ?? undefined }),
+    ),
   );
 
   server.registerTool(
@@ -127,9 +129,9 @@ export function createServer(): McpServer {
         "Donne les stocks (aliments, vaccins, médicaments) avec leur couverture en jours (quantité / consommation par jour).\n" +
           'Filtre facultatif sur le nom de l\'article. Exemple : article="finition".',
       ),
-      inputSchema: { article: z.string().optional().describe("Partie du nom de l'article (facultatif)") },
+      inputSchema: { article: z.string().nullish().describe("Partie du nom de l'article (facultatif)") },
     },
-    handler(({ article }: { article?: string }) => getStockCoverage(article)),
+    handler(({ article }: { article?: string | null }) => getStockCoverage(article ?? undefined)),
   );
 
   // ---------- BDD : accès SQL générique ----------

@@ -18,7 +18,7 @@ async function ask(agent: AgentGraph, question: string, showTrace: boolean): Pro
   console.log(chalk.dim("Réflexion en cours..."));
   const state = await agent.run(question);
 
-  console.log(`\n${chalk.green.bold("Réponse")}\n${state.answer}\n`);
+  console.log(`\n${chalk.green.bold("Réponse >")} ${state.answer}\n`);
   if (showTrace) render(state);
   writeJsonl(state, settings.traceFile);
 }
@@ -62,7 +62,7 @@ async function main(): Promise<number> {
       await ask(agent, question, showTrace);
     } else {
       console.log(chalk.bold("Vokatrao-copilot : posez votre question ('exit' pour quitter)."));
-      const rl = createInterface({ input: process.stdin, output: process.stdout });
+      const rl = createInterface({ input: process.stdin, output: process.stdout, prompt: "" })
       try {
         while (true) {
           const question = (await rl.question(chalk.blue.bold("\nVous > "))).trim();
